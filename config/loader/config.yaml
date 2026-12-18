@@ -1,0 +1,12 @@
+app:
+  name: "order-service"
+  env: "production"
+  debug: false
+  features:
+    - "cache"
+    - "metrics"
+    - "tracing"
+server:
+  host: "127.0.0.1"
+  port: 8080
+  timeout: 15

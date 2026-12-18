@@ -1,8 +1,8 @@
 ---
-title: Redis 
+title: Redis
 slug: /examples/nosql/redis
-keywords: [nosql, redis, cache, database, goframe]
-description: 演示在GoFrame中全面集成Redis用于缓存、会话存储和数据持久化。本示例展示了使用GoFrame的redis组件进行Redis连接设置和配置、基本操作包括GET/SET/DEL、数据结构操作(字符串、哈希、列表、集合、有序集合)、TTL和过期管理、管道和事务支持、发布/订阅消息模式、以及连接池配置。主要功能包括:支持单机和集群模式、自动连接管理、错误处理和重试逻辑、与GoFrame缓存组件集成、序列化和反序列化助手、生产级模式。非常适合实现应用缓存、会话管理、限流、分布式锁、实时消息、以及在微服务架构中实现高性能数据存储。通过本示例可以学习如何在GoFrame中使用Redis、Redis数据结构的最佳实践、以及构建高性能缓存系统。
+keywords: [nosql, redis, go-redis, 缓存, cache, database, 数据库, goframe, gcfg, yaml配置, 连接测试, ping, set, get, docker, 示例]
+description: '演示在 GoFrame 应用中结合配置组件 g.Cfg() 与第三方客户端 github.com/redis/go-redis/v9 连接并操作 Redis。本示例展示了从 config.yaml 读取地址与密码配置、使用 gctx 上下文初始化 Redis 客户端、执行 PING 连通性检查以及完成基础 SET/GET 键值读写与日志输出的完整流程。'
 hide_title: true
 sidebar_position: 1
 ---
@@ -14,20 +14,28 @@ sidebar_position: 1
 ## 概述
 
 本示例展示了：
-1. 如何使用 `YAML` 配置文件配置 `Redis` 连接
-2. 如何创建 `Redis` 客户端
-3. 基本的 `Redis` 操作（`SET/GET`）
+1. 如何使用 `YAML` 配置文件（`config.yaml`）配合 `g.Cfg()` 管理 `Redis` 连接配置
+2. 如何使用 `github.com/redis/go-redis/v9` 初始化 `Redis` 客户端并通过 `PING` 检查连通性
+3. 基本的 `Redis` 键值读写操作（`SET` / `GET`）与日志输出
 
 ## 环境要求
 
-- `Go 1.15` 或更高版本
+- [Go](https://golang.org/dl/) `1.25.0` 或更高版本
+- [GoFrame](https://goframe.org) `v2.10.6` 或更高版本
 - `Redis` 服务器
-- `GoFrame v2`
 
 ## 代码结构
 
-- `main.go`: 包含主要逻辑和 `Redis` 客户端初始化
-- `config.yaml`: `Redis` 配置文件
+- `main.go`：包含 `RedisConfig` 配置解析、`NewRedisClient` 客户端初始化及基础 `SET`/`GET` 演示逻辑
+- `config.yaml`：`Redis` 连接配置文件
+- `go.mod`：`Go` 模块依赖定义文件
+
+## 功能特性
+
+1. 通过 `GoFrame` 的 `g.Cfg().MustGet(ctx, "redis").Scan(&config)` 自动映射配置结构体
+2. 使用 `go-redis/v9` 创建客户端并在初始化阶段执行 `Ping` 连接校验
+3. 所有操作均传入 `context.Context`（`gctx.GetInitCtx()`），便于超时与取消控制
+4. 完整的错误处理（`gerror`）与结构化日志输出（`g.Log()`）
 
 ## 配置说明
 
@@ -81,9 +89,11 @@ docker run --name redis-test -p 6379:6379 -d redis:latest redis-server --require
 go run main.go
 ```
 
+## 注意事项
 
-
+- 本示例直接使用 `github.com/redis/go-redis/v9` 客户端配合 `GoFrame` 的配置与日志组件。
+- 如果需要使用 `GoFrame` 统一封装的 `g.Redis()` 单例组件（支持 `OpenTelemetry` 自动链路追踪和 `ORM` 缓存集成），可同时引入官方适配包 `github.com/gogf/gf/contrib/nosql/redis/v2`（同样要求 `Go 1.25.0` 或更高版本）。
 
 ## 更多参考
 
-更多 `Redis` 的使用方法请参考第三方组件 [github.com/redis/go-redis](https://github.com/redis/go-redis)。
+更多 `Redis` 客户端用法请参考第三方组件 [github.com/redis/go-redis](https://github.com/redis/go-redis) 以及 `GoFrame` 官方 [contrib/nosql/redis](https://github.com/gogf/gf/tree/master/contrib/nosql/redis)。

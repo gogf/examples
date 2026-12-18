@@ -21,6 +21,7 @@ import (
 	"time"
 
 	_ "github.com/gogf/gf/contrib/drivers/mysql/v2"
+	_ "github.com/gogf/gf/contrib/nosql/redis/v2"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
@@ -36,9 +37,9 @@ type cTrace struct{}
 
 // Service configuration constants
 const (
-	serviceName = "otlp-http-server-with-db"            // Name of the service for tracing
-	endpoint    = "tracing-analysis-dc-hz.aliyuncs.com" // Tracing endpoint
-	path        = "adapt_******_******/api/otlp/traces" // Tracing path
+	serviceName = "otlp-http-server-with-db" // Name of the service for tracing
+	endpoint    = "localhost:4318"           // Local Jaeger OTLP HTTP endpoint (replace if using a remote collector)
+	path        = "/v1/traces"               // OTLP HTTP traces endpoint path
 )
 
 // main initializes and starts an HTTP server with tracing

@@ -28,9 +28,9 @@ import (
 
 // Service configuration constants
 const (
-	serviceName = "inprocess"                              // Name of the service for tracing
-	endpoint    = "localhost:6831"                         // Tracing endpoint
-	path        = "adapt_******_******/api/otlp/traces"   // Tracing path
+	serviceName = "inprocess"      // Name of the service for tracing
+	endpoint    = "localhost:4318" // Local Jaeger OTLP HTTP endpoint
+	path        = "/v1/traces"     // Standard OTLP HTTP traces path
 )
 
 // main initializes tracing and demonstrates function call tracing
@@ -48,11 +48,11 @@ func main() {
 	ctx, span := gtrace.NewSpan(ctx, "main")
 	defer span.End()
 
-	// Demonstrate tracing with existing user
+	// Demonstrate tracing with non-existent user
 	user1 := GetUser(ctx, 1)
 	g.Dump(user1)
 
-	// Demonstrate tracing with non-existent user
+	// Demonstrate tracing with existing user
 	user100 := GetUser(ctx, 100)
 	g.Dump(user100)
 }

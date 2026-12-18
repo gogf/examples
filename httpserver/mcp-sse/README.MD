@@ -1,69 +1,61 @@
 ---
 title: GoFrame MCP SSE Example
 slug: /examples/httpserver/mcp-sse
-keywords: [mcp, server-sent events, sse, goframe, model context protocol]
-description: Demonstrates Model Context Protocol (MCP) server implementation using GoFrame with Server-Sent Events (SSE) for real-time AI model communication. This example showcases MCP server setup using SSE transport for server-to-client streaming, real-time event streaming for model outputs, persistent connections for continuous communication, event formatting and client reconnection handling, integration with AI models and agents, and efficient resource management. Features include SSE-based MCP transport, unidirectional streaming from server to client, automatic reconnection support, event-driven architecture, lightweight protocol implementation, and production-ready patterns. Ideal for building real-time AI agent interfaces, implementing streaming model responses without WebSocket complexity, creating chat and assistant applications, and enabling server-push notifications for model updates.
+keywords: [mcp, sse, server-sent events, goframe, ghttp, model context protocol, mcp-go, ai, llm, tool calling, json-rpc, streaming, http server, agent, example]
+description: 'Demonstrates implementing a Model Context Protocol (MCP) server over Server-Sent Events (SSE) transport using GoFrame ghttp server and the mark3labs/mcp-go SDK. Covers MCP server setup, registering the add tool, binding GET /sse and POST /message handlers via ghttp.WrapH, and connecting from SSE-capable MCP clients or Claude Desktop through a bridge.'
 hide_title: true
 ---
 
-# GoFrame MCP Example
+# GoFrame MCP SSE Example
 
-This example demonstrates how to implement a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server using GoFrame's `ghttp` server and the `mark3labs/mcp-go` SDK.
+This example demonstrates how to implement a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server over `Server-Sent Events` (`SSE`) transport using `GoFrame`'s `ghttp` server and the `mark3labs/mcp-go` SDK.
 
 ## Prerequisites
 
-- Go 1.20 or higher
-- An MCP client (e.g., Claude Desktop, or an IDE extension)
+- [Go](https://golang.org/dl/) `1.25.0` or higher
+- [GoFrame](https://goframe.org) `v2.10.6` or higher
+- An `MCP` client supporting `SSE` transport (such as `VS Code`, `Cursor`, `MCP Inspector`, or `Claude Desktop` via an `SSE` bridge)
 
-## Installation
+## Installation & Running
 
-1. Initialize the module (if not already done):
+1. Navigate to the example directory and tidy dependencies:
    ```bash
+   cd httpserver/mcp-sse
    go mod tidy
    ```
 
-2. Run the server:
+2. Run the `HTTP SSE` server:
    ```bash
    go run main.go
    ```
 
+The server listens on port `:8080` by default.
+
 ## Usage
 
-The server exposes two endpoints:
-- `GET /sse`: The Server-Sent Events endpoint for establishing the connection.
-- `POST /message`: The endpoint for sending JSON-RPC messages.
+The server exposes two `HTTP` endpoints:
+- `GET /sse`: The `Server-Sent Events` endpoint for establishing the persistent connection and receiving the session-scoped message endpoint event.
+- `POST /message`: The endpoint for sending `JSON-RPC` messages from the client.
 
-### Connecting with Claude Desktop
+### Direct SSE Testing
 
-To use this MCP server with Claude Desktop, add the following configuration to your `claude_desktop_config.json`:
+1. Start the server (`go run main.go`).
+2. Test the `SSE` endpoint with `curl`:
+   ```bash
+   curl -N http://localhost:8080/sse
+   ```
+   Once connected, the server streams an `endpoint` event containing the `/message` URL with a `sessionId`.
 
-```json
-{
-  "mcpServers": {
-    "goframe-mcp": {
-      "command": "go",
-      "args": ["run", "path/to/your/project/httpserver/mcp/main.go"]
-    }
-  }
-}
-```
+### MCP Client Configuration (Native SSE Support)
 
-*Note: Since this example runs an HTTP server, you might need to use an MCP client that supports SSE, or use a bridge. However, the configuration above assumes you are running it as a local process. If you want to connect via HTTP (SSE), your client must support remote MCP connections.*
-
-For direct SSE testing:
-1. Start the server.
-2. Connect to `http://localhost:8080/sse`.
-
-## MCP client configuration
-
-If your editor or tool supports defining MCP servers via a configuration file (for example, some IDE extensions or local test tools), you can create `.vscode/mcp.json` in the project root with the following example:
+If your editor or `MCP` client supports connecting directly to a remote `HTTP/SSE` `MCP` server via a configuration file, start the server first and create `.vscode/mcp.json` in your project root:
 
 ```json
 {
   "servers": {
-    "add": {
+    "goframe-mcp-sse": {
       "url": "http://localhost:8080/sse",
-      "type": "http"
+      "type": "sse"
     }
   },
   "inputs": []
@@ -71,29 +63,53 @@ If your editor or tool supports defining MCP servers via a configuration file (f
 ```
 
 Notes:
-- The key under `servers` (e.g. `add`) is the identifier used by the client.
-- `url` should point to the SSE endpoint for this example: `http://localhost:8080/sse`.
-- `type` indicates connection type; this example uses `http` (SSE).
-- `inputs` is optional and can be used to predefine input payloads depending on the client.
+- The key under `servers` (e.g., `goframe-mcp-sse`) is the server identifier used by the client.
+- `url` points to the `SSE` endpoint exposed by this example: `http://localhost:8080/sse`.
+- `type` specifies the transport type; use `sse` for legacy `SSE` transport (`GET /sse` + `POST /message`) (some clients also accept `http` depending on client documentation).
+- `inputs` is optional and can be used to predefine input prompts depending on the client.
 
-Save the file and compatible clients can read it to connect to this example MCP server.
+### Connecting with Claude Desktop
 
+:::note
+This example (`httpserver/mcp-sse/main.go`) runs a standalone `HTTP SSE` server listening on `:8080`, **not** a `stdio`-based local `MCP` server. Do **not** launch it directly via `"command": "go"` and `"args": ["run", ".../httpserver/mcp-sse/main.go"]` inside `claude_desktop_config.json`, because `ghttp` writes HTTP startup logs to `stdout` and will corrupt the `stdio` `JSON-RPC` protocol stream.
+:::
+
+To connect `Claude Desktop` to this example:
+
+1. Start the `GoFrame MCP SSE` server independently in a terminal:
+   ```bash
+   cd httpserver/mcp-sse
+   go run main.go
+   ```
+2. If your `Claude Desktop` setup uses local `stdio` server entries in `claude_desktop_config.json`, bridge the running `SSE` endpoint using a proxy such as `mcp-remote`:
+   ```json
+   {
+     "mcpServers": {
+       "goframe-mcp-sse": {
+         "command": "npx",
+         "args": ["-y", "mcp-remote", "http://localhost:8080/sse"]
+       }
+     }
+   }
+   ```
+   If your client natively supports remote `MCP` servers (Remote MCP / Connectors), configure `http://localhost:8080/sse` directly.
 
 ## Features
 
-- **Tools**: Exposes an `add` tool that takes two numbers (`a` and `b`) and returns their sum.
-- **Example**: From an MCP client you can send a calculation request, for example:
+- **Tools**: Exposes an `add` tool that accepts two required numeric parameters (`a` and `b`) and returns their sum.
+- **Example**: After connecting, you can send a calculation request from an `MCP` client:
 
-```
+```text
 mcp add 1 and 1
 ```
 
-The server will respond with:
+The tool returns:
 
-```
-Result: 1 + 1 = 2
+```text
+结果: 1 + 1 = 2
 ```
 
 ## Code Structure
 
-- `main.go`: Contains the server setup, tool registration, and route binding using `ghttp.WrapH`.
+- `main.go`: Contains `MCP` server setup, `add` tool registration, `SSE` transport initialization, and route binding for `/sse` and `/message` using `ghttp.WrapH`.
+- `go.mod`: The `Go` module dependency file.

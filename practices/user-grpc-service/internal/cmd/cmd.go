@@ -6,6 +6,7 @@ import (
 	"github.com/gogf/gf/contrib/rpc/grpcx/v2"
 	"github.com/gogf/gf/v2/os/gcmd"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 
 	"practices/user-grpc-service/internal/controller/user"
 )
@@ -30,6 +31,8 @@ func mainFunc(ctx context.Context, parser *gcmd.Parser) (err error) {
 	)
 	s := grpcx.Server.New(c)
 	user.Register(s)
+	// Register reflection service on gRPC server so tools like grpcurl can discover services without proto files.
+	reflection.Register(s.Server)
 	s.Run()
 	return nil
 }

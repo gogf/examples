@@ -1,0 +1,10 @@
+services:
+  zookeeper:
+    image: zookeeper:3.9
+    container_name: gf-zookeeper
+    restart: unless-stopped
+    ports:
+      - "2181:2181"
+    environment:
+      ZOO_MY_ID: 1
+      ZOO_4LW_COMMANDS_WHITELIST: "ruok,stat,mntr"

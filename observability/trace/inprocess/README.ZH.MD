@@ -1,8 +1,8 @@
 ---
 title: 进程内服务 (HTTP导出器)
 slug: /examples/observability/trace/inprocess
-keywords: [链路跟踪, 进程内, goframe, otlp-http]
-description: 演示在单进程应用中使用GoFrame和基于HTTP的OpenTelemetry导出器实现分布式跟踪以简化可观测性。本示例展示了使用HTTP OTLP导出器配置的进程内函数调用跟踪、内部操作的span创建和管理、单进程内的trace上下文传播、基于HTTP的trace数据导出到OpenTelemetry收集器、嵌套函数调用的父子span关系、以及无需gRPC依赖的简化部署。主要功能包括:轻量级HTTP导出器设置、自动span埋点、内存trace上下文、防火墙友好的HTTP导出、开发友好的配置、生产级模式。非常适合单体应用可观测性、开发和测试环境、简化trace数据导出、仅支持HTTP基础设施的应用、以及学习分布式跟踪概念。通过本示例可以学习如何实现进程内跟踪、简化的可观测性方案、以及轻量级监控部署。
+keywords: [链路跟踪, 进程内, GoFrame, otlphttp, OpenTelemetry, OTLP HTTP, Jaeger, Span, 上下文传播, gtrace, 分布式追踪, 可观测性, 链路导出器, 单进程追踪, 监控, 示例]
+description: '演示在单进程应用中使用 GoFrame v2.10.6 和基于 OTLP HTTP 协议的 OpenTelemetry 导出器（otlphttp）实现分布式链路跟踪。本示例展示了对接本地 Jaeger OTLP HTTP 端点（localhost:4318 与 /v1/traces）的初始化配置、进程内嵌套函数调用的父子 Span 创建与管理、Trace 上下文传播以及数据聚合与错误处理，非常适合单体应用可观测性、本地开发调试以及仅支持 HTTP 协议的追踪收集场景。'
 hide_title: true
 sidebar_position: 1
 ---
@@ -11,101 +11,109 @@ sidebar_position: 1
 
 ## 简介
 
-本示例演示了如何使用GoFrame和基于HTTP的OpenTelemetry导出器在进程内服务中实现分布式跟踪。主要展示：
-- 使用HTTP导出器配置单进程跟踪
-- 跟踪函数调用和操作
-- 传播跟踪上下文
-- 可视化分布式跟踪
+本示例演示了如何使用 `GoFrame` 和基于 `HTTP` 的 `OpenTelemetry` 导出器（`otlphttp`）在进程内服务中实现分布式链路跟踪，主要展示：
+
+- 使用 `otlphttp.Init` 对接本地 `Jaeger` 的 `OTLP HTTP` 端点（`localhost:4318`，路径 `/v1/traces`）
+- 通过 `gtrace.NewSpan` 跟踪进程内嵌套函数调用和操作
+- 在函数调用链中传播 `Trace` 上下文并形成父子 `Span` 层级关系
+- 在 `Jaeger UI` 中可视化查看分布式链路跟踪信息
 
 ## 环境要求
 
-- Go `1.22` 或更高版本
-- GoFrame框架
-- GoFrame OpenTelemetry HTTP跟踪
+- [Go](https://golang.org/dl/) `1.25.0` 或更高版本
+- [Git](https://git-scm.com/downloads)
+- [GoFrame](https://goframe.org) `v2.10.6` 或更高版本
+- [GoFrame OpenTelemetry HTTP 跟踪模块](https://github.com/gogf/gf/tree/master/contrib/trace/otlphttp)（`github.com/gogf/gf/contrib/trace/otlphttp/v2`）
 
 ## 目录结构
 
-```
+```text
 .
-├── main.go         # 带HTTP跟踪的主应用程序
-├── go.mod          # Go模块文件
-└── go.sum          # Go模块校验和
+├── main.go         # 带 OTLP HTTP 链路跟踪的主应用程序
+├── go.mod          # Go 模块文件
+└── go.sum          # Go 模块校验和
 ```
 
 ## 功能特性
 
 本示例展示了以下功能：
 
-1. 基于HTTP导出器的分布式跟踪
-   - 基于HTTP的跟踪数据传输
-   - Span管理
-   - 跟踪可视化
+1. 基于 `OTLP HTTP` 导出器的分布式跟踪
+   - 通过 `HTTP` 协议将链路数据导出到本地 `Jaeger` 或任意兼容 `OTLP HTTP` 的收集器
+   - 自动批处理上报与优雅关闭（`shutdown(ctx)`）
+   - 链路可视化查看
 
 2. 函数调用跟踪
-   - 函数进入/退出跟踪
-   - 上下文传播
-   - 错误处理
+   - 函数进入/退出 `Span` 埋点
+   - 通过 `context.Context` 传播父子 `Span` 上下文
+   - 错误与空数据场景处理
 
 3. 数据操作
-   - 用户数据检索
-   - 数据聚合
-   - 错误处理
+   - 多数据源用户信息检索
+   - 使用 `gutil.MapMerge` 合并聚合数据
+   - 不存在用户的空值处理
 
 ## 前置条件
 
-1. 运行Jaeger实例：
+1. 使用 `Docker` 运行本地 `Jaeger` 实例（已暴露 `OTLP HTTP` 端口 `4318` 与 `UI` 端口 `16686`）：
+
    ```bash
    docker run --rm --name jaeger \
-   -e COLLECTOR_ZIPKIN_HOST_PORT=:9411 \
-   -p 6831:6831/udp \
-   -p 6832:6832/udp \
-   -p 5778:5778 \
-   -p 16686:16686 \
-   -p 4317:4317 \
-   -p 4318:4318 \
-   -p 14250:14250 \
-   -p 14268:14268 \
-   -p 14269:14269 \
-   -p 9411:9411 \
-   jaegertracing/all-in-one:1.55
+     -e COLLECTOR_ZIPKIN_HOST_PORT=:9411 \
+     -p 6831:6831/udp \
+     -p 6832:6832/udp \
+     -p 5778:5778 \
+     -p 16686:16686 \
+     -p 4317:4317 \
+     -p 4318:4318 \
+     -p 14250:14250 \
+     -p 14268:14268 \
+     -p 14269:14269 \
+     -p 9411:9411 \
+     jaegertracing/all-in-one:1.55
    ```
 
 ## 使用说明
 
-1. 运行应用程序：
+1. 安装依赖并运行应用程序：
+
    ```bash
+   go mod tidy
    go run main.go
    ```
 
 2. 查看跟踪：
-   在浏览器中打开 http://localhost:16686 查看Jaeger UI中的跟踪信息。
+   在浏览器中打开 `http://localhost:16686`，在 `Service` 下拉菜单中选择 `inprocess` 查看 `Jaeger UI` 中的链路跟踪信息。
 
 ## 实现说明
 
 本示例演示了：
 
-1. 用户数据操作
-   ```go
-   GetUser(ctx, id)       // 检索完整的用户数据
+1. 用户数据操作调用链
+
+   ```text
+   GetUser(ctx, id)       // 检索并合并完整的用户数据
    ├── GetInfo(ctx, id)   // 获取基本用户信息
    ├── GetDetail(ctx, id) // 获取详细用户信息
    └── GetScores(ctx, id) // 获取用户成绩
    ```
 
 2. 跟踪上下文流程
+
    ```go
-   // 创建根span
+   // 创建根 Span
    ctx, span := gtrace.NewSpan(ctx, "main")
    defer span.End()
 
-   // 创建子span并传播上下文
+   // 在子函数中创建子 Span 并传播上下文
    ctx, span := gtrace.NewSpan(ctx, "GetUser")
    defer span.End()
    ```
 
-3. 错误处理
+3. 不存在用户的处理
+
    ```go
-   // 处理不存在的用户ID
+   // 仅对 ID 为 100 的用户返回示例数据，其余返回 nil
    if id == 100 {
        return g.Map{
            "id":     100,
@@ -116,67 +124,77 @@ sidebar_position: 1
    return nil
    ```
 
-4. 基于HTTP的跟踪导出
+4. 基于 `OTLP HTTP` 的跟踪导出配置
+
    ```go
-   // 初始化HTTP跟踪导出器
-   shutdown, err = otlphttp.Init(serviceName, endpoint, path)
+   const (
+       serviceName = "inprocess"      // 链路跟踪中显示的服务名称
+       endpoint    = "localhost:4318" // 本地 Jaeger 的 OTLP HTTP 接收端点
+       path        = "/v1/traces"     // 标准 OTLP HTTP 链路提交路径
+   )
+
+   // 初始化 OTLP HTTP 跟踪导出器
+   shutdown, err := otlphttp.Init(serviceName, endpoint, path)
    if err != nil {
        g.Log().Fatal(ctx, err)
    }
    defer shutdown(ctx)
    ```
 
+   > 若对接云厂商的链路追踪服务（如阿里云 `ARMS` 或 `OpenTelemetry Collector`），只需将 `endpoint` 和 `path` 替换为对应平台提供的 `OTLP HTTP` 地址与路径即可。
+
 ## 故障排除
 
 1. 应用程序问题：
-   - 检查应用程序是否正常运行
-   - 验证函数调用输出
-   - 查看错误日志
+   - 检查依赖是否完整安装（执行 `go mod tidy`）
+   - 验证终端是否打印了预期输出
+   - 查看错误日志信息
 
 2. 跟踪问题：
-   - 验证Jaeger是否运行：`docker ps | grep jaeger`
-   - 检查Jaeger UI可访问性：http://localhost:16686
-   - 确保配置中的HTTP端点正确
+   - 验证 `Jaeger` 容器是否运行：`docker ps | grep jaeger`
+   - 检查 `Jaeger UI` 是否可访问：`http://localhost:16686`
+   - 确认配置中的 `endpoint` 为 `localhost:4318` 且 `path` 为 `/v1/traces`
 
-3. HTTP导出问题：
-   - 检查HTTP连接状态
-   - 验证HTTP端点可访问性
-   - 查看HTTP错误消息
+3. `HTTP` 导出问题：
+   - 检查本地 `4318` 端口是否被防火墙拦截或被其他进程占用
+   - 确认程序结束前已调用 `defer shutdown(ctx)`，确保批处理缓冲区中的 `Span` 成功刷新上报
+   - 查看终端输出的 `Shutdown tracerProvider` 日志消息
 
 ## 示例输出
 
-对于用户ID 100：
-```go
-{
-    "id":      100,
-    "name":    "john",
-    "gender":  1,
-    "site":    "https://goframe.org",
-    "email":   "john@goframe.org",
-    "math":    100,
-    "english": 60,
-    "chinese": 50
-}
+对于不存在的用户 `ID 1`：
+
+```json
+{}
 ```
 
-对于不存在的用户ID：
-```go
-{}
+对于存在的用户 `ID 100`：
+
+```json
+{
+    "chinese": 50,
+    "email":   "john@goframe.org",
+    "english": 60,
+    "gender":  1,
+    "id":      100,
+    "math":    100,
+    "name":    "john",
+    "site":    "https://goframe.org"
+}
 ```
 
 ## 最佳实践
 
 1. 跟踪配置
-   - 设置合适的服务名称，便于在Jaeger UI中识别
-   - 配置适当的采样率，平衡性能和可观测性
-   - 使用有意义的span名称和标签
+   - 设置清晰且具有辨识度的 `serviceName`，便于在 `Jaeger UI` 中检索
+   - 生产环境可根据吞吐量需求自定义 `TracerProvider` 采样策略，平衡性能与可观测性
+   - 使用有意义的 `Span` 名称和属性标签
 
 2. 错误处理
-   - 在span中记录错误信息
-   - 使用合适的状态码标识错误类型
-   - 保持日志和跟踪的一致性
+   - 在出现异常时通过 `span.RecordError(err)` 记录错误信息并设置合适的状态码
+   - 结合 `GoFrame` 日志组件传递 `ctx`，自动关联 `TraceID`，保持日志与链路一致
 
 3. 性能优化
-   - 避免创建过多的span
-   - 及时关闭span
-   - 合理使用上下文传播
+   - 避免在高频循环中创建过多细粒度的 `Span`
+   - 始终通过 `defer span.End()` 及时关闭 `Span`
+   - 进程退出前务必执行 `shutdown(ctx)`，避免丢失最后一批待上报的链路数据

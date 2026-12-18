@@ -1,0 +1,17 @@
+# GoFrame CLI code generation configuration for sharded tables.
+# Run `gf gen dao` in a standard GoFrame project to generate unified DAO/DO/Entity
+# packages for sharded tables matching `shardingPattern` (e.g. orders_0, orders_1, ... -> orders).
+#
+# Since GoFrame v2.10.x, overlapping patterns (e.g. "orders_?" and "orders_item_?") are
+# automatically sorted by specificity (longer patterns matched first), so declaration order
+# does not affect matching accuracy.
+gfcli:
+  gen:
+    dao:
+      - link: "mysql:root:12345678@tcp(127.0.0.1:3306)/shop"
+        tables: ""
+        shardingPattern:
+          - "orders_?"
+          - "orders_item_?"
+        descriptionTag: true
+        noModelComment: false

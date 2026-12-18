@@ -27,9 +27,9 @@ import (
 
 // Service configuration constants
 const (
-	serviceName = "otlp-http-client-with-db"            // Name of the service for tracing
-	endpoint    = "tracing-analysis-dc-hz.aliyuncs.com" // Tracing endpoint
-	path        = "adapt_******_******/api/otlp/traces" // Tracing path
+	serviceName = "otlp-http-client-with-db" // Name of the service for tracing
+	endpoint    = "localhost:4318"           // Local Jaeger OTLP HTTP endpoint (replace if using a remote collector)
+	path        = "/v1/traces"               // OTLP HTTP traces endpoint path
 )
 
 // main initializes and starts an HTTP client with tracing

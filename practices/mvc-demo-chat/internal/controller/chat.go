@@ -3,6 +3,9 @@ package controller
 import (
 	"context"
 	"fmt"
+	"net/http"
+
+	"github.com/gorilla/websocket"
 
 	"practices/mvc-demo-chat/api/v1"
 	"practices/mvc-demo-chat/internal/consts"
@@ -15,19 +18,28 @@ import (
 	"github.com/gogf/gf/v2/encoding/gjson"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gcache"
 	"github.com/gogf/gf/v2/util/gconv"
 )
 
-var Chat = hChat{
-	Users: gmap.New(true),
-	Names: gset.NewStrSet(true),
-}
+var (
+	Chat = hChat{
+		Users: gmap.NewKVMap[*websocket.Conn, string](true),
+		Names: gset.NewStrSet(true),
+	}
+
+	wsUpgrader = websocket.Upgrader{
+		// CheckOrigin allows any origin in development.
+		// In production, implement proper origin checking for security.
+		CheckOrigin: func(r *http.Request) bool {
+			return true
+		},
+	}
+)
 
 type hChat struct {
-	Users *gmap.Map    // All users in chat.
-	Names *gset.StrSet // All names in chat for unique name validation.
+	Users *gmap.KVMap[*websocket.Conn, string] // All users in chat.
+	Names *gset.StrSet                         // All names in chat for unique name validation.
 }
 
 func (h *hChat) Index(ctx context.Context, req *v1.ChatIndexReq) (res *v1.ChatIndexRes, err error) {
@@ -66,15 +78,17 @@ func (h *hChat) Name(ctx context.Context, req *v1.ChatNameReq) (res *v1.ChatName
 func (h *hChat) Websocket(ctx context.Context, req *v1.ChatWebsocketReq) (res *v1.ChatWebsocketRes, err error) {
 	var (
 		r       = g.RequestFromCtx(ctx)
-		ws      *ghttp.WebSocket
+		ws      *websocket.Conn
 		msg     model.ChatMsg
 		name    string
 		msgByte []byte
 	)
-	if ws, err = r.WebSocket(); err != nil {
+	if ws, err = wsUpgrader.Upgrade(r.Response.Writer, r.Request, nil); err != nil {
 		g.Log().Error(ctx, err)
 		return
 	}
+	defer ws.Close()
+
 	// Chat name retrieving.
 	if name = r.Session.MustGet(consts.ChatSessionName).String(); name == "" {
 		name = r.Request.RemoteAddr
@@ -142,12 +156,12 @@ func (h *hChat) Websocket(ctx context.Context, req *v1.ChatWebsocketReq) (res *v
 }
 
 // write sends message to current client.
-func (h *hChat) write(ws *ghttp.WebSocket, msg model.ChatMsg) error {
+func (h *hChat) write(ws *websocket.Conn, msg model.ChatMsg) error {
 	msgBytes, err := gjson.Encode(msg)
 	if err != nil {
 		return err
 	}
-	return ws.WriteMessage(ghttp.WsMsgText, msgBytes)
+	return ws.WriteMessage(websocket.TextMessage, msgBytes)
 }
 
 // writeGroup sends message to all clients.
@@ -156,9 +170,9 @@ func (h *hChat) writeGroup(msg model.ChatMsg) error {
 	if err != nil {
 		return err
 	}
-	h.Users.RLockFunc(func(m map[interface{}]interface{}) {
+	h.Users.RLockFunc(func(m map[*websocket.Conn]string) {
 		for user := range m {
-			_ = user.(*ghttp.WebSocket).WriteMessage(ghttp.WsMsgText, []byte(b))
+			_ = user.WriteMessage(websocket.TextMessage, b)
 		}
 	})
 

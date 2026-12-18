@@ -1,0 +1,14 @@
+# GoFrame CLI configuration for generating controllers and type-safe HTTP SDK.
+# Run `gf gen ctrl` in this directory to regenerate:
+#   - api/user/user.go            (shared IUserV1 interface)
+#   - internal/controller/user/*  (server-side controller skeletons)
+#   - sdk/*                       (client-side HTTP SDK backed by contrib/sdk/httpclient/v2)
+gfcli:
+  gen:
+    ctrl:
+      - srcFolder: "api"
+        dstFolder: "internal/controller"
+        sdkPath: "sdk"
+        sdkStdVersion: false
+        sdkNoV1: false
+        merge: true

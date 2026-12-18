@@ -1,0 +1,33 @@
+# GoFrame multi-datasource configuration example.
+# The "default" and "audit" groups use embedded SQLite (pure Go, zero external dependency)
+# so this example runs out of the box with `go run .`.
+#
+# To switch to MySQL / PostgreSQL or enable multi-database groups, import the corresponding
+# driver package (e.g., `_ "github.com/gogf/gf/contrib/drivers/mysql/v2"`) and configure the group below.
+database:
+  logger:
+    level: "info"
+    stdout: true
+
+  default:
+    link: "sqlite::@file(./data/app.db)"
+    extra: "journal_mode=WAL&busy_timeout=5000"
+    debug: false
+
+  audit:
+    link: "sqlite::@file(./data/audit.db)"
+    extra: "journal_mode=WAL&busy_timeout=5000"
+    debug: false
+
+  # Example: MySQL group (supports Model.Partition, ReadOnly, all isolation levels, master-slave)
+  # mysql:
+  #   - link: "mysql:root:12345678@tcp(127.0.0.1:3306)/test?loc=Local&parseTime=true"
+  #     role: "master"
+  #     weight: 100
+  #   - link: "mysql:root:12345678@tcp(127.0.0.1:3307)/test?loc=Local&parseTime=true"
+  #     role: "slave"
+  #     weight: 100
+
+  # Example: PostgreSQL group (import `_ "github.com/gogf/gf/contrib/drivers/pgsql/v2"`)
+  # pgsql:
+  #   link: "pgsql:postgres:12345678@tcp(127.0.0.1:5432)/test?sslmode=disable"

@@ -2,7 +2,7 @@
 title: HTTP项目示例
 slug: /examples/practices/user-http-service
 keywords: [http, 用户, 服务, crud, mysql, dao, goframe, rest api, 认证, 会话, 中间件, swagger, openapi, web服务, 后端, 注册, 登录, 授权, jwt, 用户管理, 接口文档]
-description: 演示基于HTTP RESTful API的用户管理服务，包含用户注册、登录、登出等功能。展示Session会话管理、中间件认证授权、OpenAPI文档生成、MySQL数据库集成、DAO模式数据访问等特性。适合学习GoFrame框架构建Web API服务和用户认证系统的开发者。
+description: '演示基于 GoFrame 与 HTTP RESTful API 构建的完整用户管理服务实践，涵盖用户注册、登录、登出、资料查询、账号与昵称可用性检查等功能。展示 Session 会话管理、自定义业务上下文、中间件认证授权、自动生成 OpenAPI 与 Swagger UI 文档、MySQL 数据库集成以及 DAO 模式数据访问等工程化特性。'
 hide_title: true
 ---
 
@@ -10,12 +10,12 @@ hide_title: true
 
 ## 介绍
 
-本示例展示了一个完整的基于`HTTP RESTful API`和`GoFrame`框架的用户管理服务。该示例包含：
+本示例展示了一个完整的基于 `HTTP RESTful API` 和 `GoFrame` 框架的用户管理服务。该示例包含：
 - 用户注册、登录和登出功能
 - 基于会话的认证和授权机制
-- 用于上下文注入和认证的`HTTP`中间件
-- 自动生成的`OpenAPI`文档和`Swagger` UI
-- `MySQL`数据库集成与`DAO`模式数据访问
+- 用于上下文注入和认证的 `HTTP` 中间件
+- 自动生成的 `OpenAPI` 文档和 `Swagger UI`
+- `MySQL` 数据库集成与 `DAO` 模式数据访问
 - 请求参数验证和错误处理
 - 生产级项目结构组织
 
@@ -25,8 +25,8 @@ hide_title: true
 .
 ├── api/                   # API 定义
 │   └── user/              # 用户服务 API
-│       ├── user.go        # 用于API完整性实现的检测接口(自动生成)
-│       └── v1/            # API定义，v1版本
+│       ├── user.go        # 用于 API 完整性实现的检测接口（由 "gf gen ctrl" 自动生成）
+│       └── v1/            # API 定义，v1 版本
 ├── hack/                  # 开发工具
 │   └── config.yaml        # CLI 工具配置
 ├── internal/              # 内部包
@@ -34,11 +34,11 @@ hide_title: true
 │   │   └── cmd.go         # 主命令与服务器设置
 │   ├── consts/            # 常量
 │   ├── controller/        # HTTP 控制器
-│   │   └── user/          # 用户控制器(自动生成+补充实现)
-│   ├── dao/               # 数据访问对象(自动生成)
+│   │   └── user/          # 用户控制器（自动生成 + 自定义实现）
+│   ├── dao/               # 数据访问对象（自动生成）
 │   ├── model/             # 数据模型
-│   │   ├── do/            # 领域对象(自动生成)
-│   │   └── entity/        # 数据库实体(自动生成)
+│   │   ├── do/            # 领域对象（自动生成）
+│   │   └── entity/        # 数据库实体（自动生成）
 │   └── service/           # 业务逻辑
 │       ├── bizctx/        # 业务上下文服务
 │       ├── middleware/    # 中间件服务
@@ -65,40 +65,41 @@ hide_title: true
 - 用户认证（`SignIn`）并验证密码
 - 用户登出（`SignOut`）并清理会话
 - 已认证用户的用户资料查询（`Profile`）
-- 用户名/昵称可用性检查
+- 账号与昵称可用性检查（`CheckPassport` / `CheckNickName`）
 
 ### 认证与授权
 - 基于会话的用户认证
 - 用于请求处理的自定义业务上下文
 - 基于中间件的授权机制
 - 需要认证的受保护路由
-- 跨域请求的`CORS` 支持
+- 跨域请求的 `CORS` 支持
 
 ### 接口文档
-- 自动生成的`OpenAPI`规范
-- 交互式`Swagger UI`位于`/swagger`
-- `API`文档位于`/api.json`
+- 自动生成的 `OpenAPI` 规范
+- 交互式 `Swagger UI` 位于 `/swagger`
+- `API` 文档位于 `/api.json`
 - 请求/响应结构定义
 - 接口描述和标签
 
 ### 数据库集成
-- `MySQL`数据库连接
-- `DAO`模式数据访问
-- 自动生成`DAO`、`DO`和`Entity`代码
+- `MySQL` 数据库连接
+- `DAO` 模式数据访问
+- 自动生成 `DAO`、`DO` 和 `Entity` 代码
 - 事务支持
 - 带验证的查询构建器
 
 ### 请求处理
-- 自动的请求/响应`JSON`处理
-- 使用`v`标签的内置验证
+- 自动的请求/响应 `JSON` 处理
+- 使用 `v` 标签的内置验证
 - 标准化响应格式
 - 错误处理和状态码
-- `HTTP`方法的路由映射
+- `HTTP` 方法的路由映射
 
 ## 环境要求
 
-- [Go](https://golang.org/dl/) `1.23`或更高版本
-- [MySQL](https://www.mysql.com/) `5.7`或更高版本
+- [Go](https://golang.org/dl/) `1.25.0` 或更高版本
+- [GoFrame](https://goframe.org) `v2.10.6` 或更高版本
+- [MySQL](https://www.mysql.com/) `5.7` 或更高版本
 
 ## 前置准备
 
@@ -116,7 +117,7 @@ make cli
 
 ### 配置 MySQL 数据库
 
-使用`Docker`运行`MySQL`数据库：
+使用 `Docker` 运行 `MySQL` 数据库：
 
 ```bash
 docker run -d \
@@ -129,14 +130,14 @@ docker run -d \
 
 ### 初始化数据库
 
-执行`SQL`脚本创建用户表：
+执行 `SQL` 脚本创建用户表：
 
 ```bash
 # 连接到 MySQL
 docker exec -i mysql-user-http mysql -uroot -p12345678 test < manifest/sql/create.sql
 ```
 
-或者手动执行以下 SQL：
+或者手动执行以下 `SQL`：
 
 ```sql
 CREATE TABLE `user`(
@@ -152,7 +153,7 @@ CREATE TABLE `user`(
 
 ## 配置说明
 
-在`manifest/config/config.yaml`中更新数据库配置：
+在 `manifest/config/config.yaml` 中更新数据库配置：
 
 ```yaml
 server:
@@ -170,30 +171,29 @@ database:
 
 ### 生成代码
 
-从数据库生成`DAO`、`DO`和`Entity`代码：
+从数据库生成 `DAO`、`DO` 和 `Entity` 代码：
 
 ```bash
 make dao
 ```
 
-
 ### 运行服务器
 
-启动`HTTP`服务器：
+启动 `HTTP` 服务器：
 
 ```bash
 go run main.go
 ```
 
-服务器将在端口`8000`上启动，提供以下接口：
-- `Swagger UI`：http://localhost:8000/swagger
-- `OpenAPI`规范：http://localhost:8000/api.json
+服务器将在端口 `8000` 上启动，提供以下接口：
+- `Swagger UI`：`http://localhost:8000/swagger`
+- `OpenAPI` 规范：`http://localhost:8000/api.json`
 
 ### 测试服务
 
 #### 使用 Swagger UI
 
-在浏览器中打开 http://localhost:8000/swagger ，使用内置的`Swagger`界面与`API`交互。
+在浏览器中打开 `http://localhost:8000/swagger`，使用内置的 `Swagger` 界面与 `API` 交互。
 
 #### 使用 cURL
 
@@ -216,7 +216,14 @@ go run main.go
      -d '{"Passport": "user001"}'
    ```
 
-3. **登录** - 用户认证：
+3. **检查昵称可用性**：
+   ```bash
+   curl -X POST http://localhost:8000/user/check-nick-name \
+     -H "Content-Type: application/json" \
+     -d '{"Nickname": "测试用户"}'
+   ```
+
+4. **登录** - 用户认证：
    ```bash
    curl -X POST http://localhost:8000/user/sign-in \
      -H "Content-Type: application/json" \
@@ -227,19 +234,19 @@ go run main.go
      -c cookies.txt
    ```
 
-4. **检查登录状态**：
+5. **检查登录状态**：
    ```bash
    curl -X POST http://localhost:8000/user/is-signed-in \
      -b cookies.txt
    ```
 
-5. **获取用户资料**（需要认证）：
+6. **获取用户资料**（需要认证）：
    ```bash
    curl -X GET http://localhost:8000/user/profile \
      -b cookies.txt
    ```
 
-6. **登出**：
+7. **登出**：
    ```bash
    curl -X POST http://localhost:8000/user/sign-out \
      -b cookies.txt
@@ -316,8 +323,8 @@ go run main.go
 }
 ```
 
-#### CheckNickname
-**POST** `/user/check-nickname`
+#### CheckNickName
+**POST** `/user/check-nick-name`
 
 检查昵称是否可用于注册。
 
@@ -383,8 +390,8 @@ go run main.go
     "id": 1,
     "passport": "user001",
     "nickname": "测试用户",
-    "create_at": "2026-02-10 10:30:00",
-    "update_at": "2026-02-10 10:30:00"
+    "createAt": "2026-02-10 10:30:00",
+    "updateAt": "2026-02-10 10:30:00"
   }
 }
 ```
@@ -393,15 +400,15 @@ go run main.go
 
 ### Controller 层
 
-`internal/controller/user/`处理`HTTP`请求：
+`internal/controller/user/` 处理 `HTTP` 请求：
 - 接收并验证请求参数
-- 调用`Service`层处理业务逻辑
-- 返回标准化的`JSON`响应
-- 从`g.Meta`标签自动绑定路由
+- 调用 `Service` 层处理业务逻辑
+- 返回标准化的 `JSON` 响应
+- 从 `g.Meta` 标签自动绑定路由
 
 ### Service 层
 
-`internal/service/`包含业务逻辑：
+`internal/service/` 包含业务逻辑：
 
 #### 用户服务
 - 带验证的用户创建
@@ -426,17 +433,17 @@ go run main.go
 
 ### DAO 层
 
-`internal/dao/`提供数据库访问：
-- 从数据库`Schema`自动生成
+`internal/dao/` 提供数据库访问：
+- 从数据库 `Schema` 自动生成
 - 类型安全的数据库操作
 - 链式查询构建器
 - 事务支持
 
 ### 数据模型
 
-- **DO (Domain Object)：** 用于数据库操作
-- **Entity：** 表示数据库表结构
-- **API Models：** 带验证的请求/响应结构
+- **DO (Domain Object)**：用于数据库操作
+- **Entity**：表示数据库表结构
+- **API Models**：带验证的请求/响应结构
 
 ## 其他操作
 
@@ -457,19 +464,20 @@ make deploy
 - 启动应用前请确保 `MySQL` 已运行
 - 默认数据库凭据为 `root:12345678`（生产环境请修改）
 - 服务默认使用端口 `8000`
-- 会话默认存储在内存中（生产环境请配置 Redis）
-- 密码应在生产环境中加密（这是演示项目）
-- `Swagger UI`位于 http://localhost:8000/swagger
-- `OpenAPI`规范位于 http://localhost:8000/api.json
-- `SQL Schema`位于`manifest/sql/create.sql`
+- 会话默认存储在内存中（生产环境请配置 `Redis`）
+- 密码应在生产环境中加密（本示例为演示项目）
+- `Swagger UI` 位于 `http://localhost:8000/swagger`
+- `OpenAPI` 规范位于 `http://localhost:8000/api.json`
+- `SQL Schema` 位于 `manifest/sql/create.sql`
 
 ## 安全建议
 
 这是一个演示项目。生产环境使用时请考虑：
-- 使用`bcrypt`或类似方式加密密码
-- 使用`HTTPS`进行安全通信
+- 使用 `bcrypt` 或类似算法加密密码
+- 使用 `HTTPS` 进行安全通信
 - 实现速率限制
-- 添加`CSRF`保护
-- 使用`Redis`或类似方式存储会话
+- 添加 `CSRF` 保护
+- 使用 `Redis` 或类似存储管理会话
 - 实现适当的日志记录和监控
-- 使用`JWT`令牌实现无状态认证
+- 添加输入清洗与过滤
+- 使用 `JWT` 令牌实现无状态认证
